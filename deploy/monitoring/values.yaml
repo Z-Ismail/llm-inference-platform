@@ -1,0 +1,18 @@
+# kube-prometheus-stack trimmed for a single small node.
+alertmanager: {enabled: false}
+nodeExporter: {enabled: false}
+kubeStateMetrics: {enabled: true}
+defaultRules: {create: false}
+prometheus:
+  prometheusSpec:
+    scrapeInterval: 5s
+    retention: 2d
+    podMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    resources: {requests: {cpu: 100m, memory: 400Mi}}
+grafana:
+  adminPassword: admin
+  defaultDashboardsEnabled: false
+  sidecar:
+    dashboards: {enabled: true, label: grafana_dashboard, searchNamespace: ALL}
+  resources: {requests: {cpu: 50m, memory: 128Mi}}

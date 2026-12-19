@@ -1,0 +1,66 @@
+name: Stack
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: stack-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -e '.[dev]'
+      - run: make test
+      - name: Dashboard is up to date
+        run: make dashboard && git diff --exit-code deploy/monitoring
+
+  cluster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -e .
+      - uses: azure/setup-helm@v4
+      - name: Install k3d
+        run: curl -fsSL https://raw.githubusercontent.com/k3d-io/k3d/main/install.sh | TAG=v5.9.0 bash
+      - name: CPU flags
+        run: |
+          lscpu | grep -E 'Model name|^CPU\(s\)'
+          echo "AVX-512: $(grep -o 'avx512[a-z_0-9]*' /proc/cpuinfo | sort -u | tr '\n' ' ')"
+      - name: Pre-pull model server image
+        run: docker pull vllm/vllm-openai-cpu:v0.35.0-x86_64
+      - run: make cluster
+      - name: Import image into the cluster
+        run: k3d image import vllm/vllm-openai-cpu:v0.35.0-x86_64 -c inference
+      - run: make platform
+      - run: make deploy
+      - run: make smoke
+      - name: Load run
+        run: |
+          python -m loadgen.cli --rate 0.5 --duration 60 --title "CPU, Qwen3 0.6B, 0.5 req/s" \
+            --out results/ci/cpu-short.json --markdown "$GITHUB_STEP_SUMMARY"
+          python -m loadgen.cli --rate 0.5 --duration 60 --prompts shared-prefix \
+            --title "CPU, Qwen3 0.6B, 0.5 req/s, shared prefix" \
+            --out results/ci/cpu-shared-prefix.json --markdown "$GITHUB_STEP_SUMMARY"
+      - run: scripts/check_prometheus.sh
+      - name: Collect diagnostics
+        if: always()
+        run: |
+          mkdir -p results/ci
+          kubectl get pods -A -o wide > results/ci/pods.txt || true
+          kubectl -n inference logs deploy/vllm-small --tail=400 > results/ci/vllm.log || true
+          kubectl -n inference describe pods > results/ci/describe.txt || true
+          make metrics > results/ci/vllm-metrics.txt 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: stack-results, path: results/ci}

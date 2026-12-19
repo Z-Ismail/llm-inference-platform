@@ -6,7 +6,32 @@ of a million tokens measured on real hardware.
 
 ## Status
 
-Just started. Nothing is built yet and there are no results.
+Milestone 1 in progress: the stack (k3d, vLLM on CPU, Envoy Gateway,
+Prometheus and Grafana) is defined and tested in CI. No results yet.
+
+## Run it
+
+Needs Docker, k3d, Helm, kubectl and Python 3.11+. About 10 GB of free memory.
+
+```sh
+pip install -e '.[dev]'
+make cluster platform deploy   # k3d cluster, gateway, monitoring, model server
+make smoke                     # model list and one completion through the gateway
+make load                      # 60 s of Poisson arrivals at 0.5 req/s
+make grafana                   # dashboard "vLLM serving" on http://localhost:3000
+make down
+```
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `cluster/` | k3d cluster config |
+| `deploy/base/` | model server Deployments, Services and PodMonitor |
+| `deploy/gateway/` | GatewayClass, Gateway and routes |
+| `deploy/monitoring/` | kube-prometheus-stack values and the Grafana dashboard |
+| `loadgen/` | open-loop load generator (TTFT, latency, tokens per second) |
+| `docs/decisions/` | architecture decision records |
 
 ## Plan
 
