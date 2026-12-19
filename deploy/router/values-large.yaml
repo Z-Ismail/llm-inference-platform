@@ -1,0 +1,11 @@
+# Endpoint picker and InferencePool for the large model pool (llm-d-router-gateway chart).
+provider: {name: none}
+router:
+  modelServers:
+    matchLabels: {app.kubernetes.io/name: vllm, pool: large}
+    targetPorts: [{number: 8000}]
+  epp:
+    image: {tag: v1.1.0, pullPolicy: IfNotPresent}
+    resources:
+      requests: {cpu: 100m, memory: 256Mi}
+      limits: {memory: 1Gi}

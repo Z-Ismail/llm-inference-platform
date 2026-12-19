@@ -8,14 +8,14 @@ mkdir -p "$OUT"
 NS=inference
 
 sample() {
-  local ready waiting running
-  ready=$(kubectl -n $NS get deploy vllm-small -o jsonpath='{.status.readyReplicas}')
-  echo "$(date +%s),$1,${ready:-0}"
+  local desired ready
+  read -r desired ready < <(kubectl -n $NS get deploy vllm-small -o jsonpath='{.spec.replicas} {.status.readyReplicas}')
+  echo "$(date +%s),$1,${desired:-0},${ready:-0}"
 }
 
-echo "t,phase,ready_replicas" > "$OUT/replicas.csv"
-python -m loadgen.cli --base-url "$BASE_URL" --rate 2 --duration 180 --max-tokens 128 \
-  --title "Burst: 2 req/s for 180 s, 128 output tokens" --out "$OUT/burst.json" \
+echo "t,phase,desired_replicas,ready_replicas" > "$OUT/replicas.csv"
+python -m loadgen.cli --base-url "$BASE_URL" --rate 1.5 --duration 150 --max-tokens 96 \
+  --title "Burst: 1.5 req/s for 150 s, 96 output tokens" --out "$OUT/burst.json" \
   --markdown "$OUT/burst.md" > "$OUT/burst.log" 2>&1 &
 LOAD=$!
 

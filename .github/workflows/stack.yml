@@ -57,12 +57,20 @@ jobs:
         run: |
           make scale-test
           cat results/ci/scale/report.md >> "$GITHUB_STEP_SUMMARY"
+      - run: make deploy-large
+      - name: Model routing
+        run: |
+          make routing-test
+          cat results/ci/routing/report.md >> "$GITHUB_STEP_SUMMARY"
       - name: Collect diagnostics
         if: always()
         run: |
           mkdir -p results/ci
           kubectl get pods -A -o wide > results/ci/pods.txt || true
           kubectl -n inference logs deploy/vllm-small --tail=400 > results/ci/vllm.log || true
+          for d in small-epp large-epp; do kubectl -n inference logs deploy/$d --tail=200 > results/ci/$d.log 2>&1 || true; done
+          kubectl -n inference get gateway,aigatewayroute,httproute,inferencepool -o yaml > results/ci/routes.yaml || true
+          kubectl -n inference get aigatewayroute -o wide || true
           kubectl -n inference describe pods > results/ci/describe.txt || true
           make metrics > results/ci/vllm-metrics.txt 2>&1 || true
           echo "vLLM metric families:"; grep -oE '^vllm:[a-z_]+' results/ci/vllm-metrics.txt | sort -u || true

@@ -8,7 +8,10 @@ of a million tokens measured on real hardware.
 
 - Done: the stack (k3d, vLLM on CPU, Envoy Gateway, Prometheus and Grafana)
   is built and tested on a fresh cluster in CI on every push.
-- In progress: KEDA autoscaling on vLLM's queue (milestone 2).
+- Built, in CI: KEDA scales the small pool out under a burst and back in
+  afterwards, on vLLM's running and waiting requests.
+- In progress: routing by model name (Envoy AI Gateway) to per-model pools,
+  each with an endpoint picker that is queue-, KV-cache- and prefix-aware.
 - No results yet. CI timings are on CPU and only show behaviour.
 
 ## Run it
@@ -21,6 +24,7 @@ make cluster platform deploy   # k3d cluster, gateway, monitoring, model server
 make smoke                     # model list and one completion through the gateway
 make load                      # 60 s of Poisson arrivals at 0.5 req/s
 make scale-test                # burst of load; KEDA scales the pool out and back in
+make deploy-large routing-test # second model; each model name reaches its own pool
 make grafana                   # dashboard "vLLM serving" on http://localhost:3000
 make down
 ```
@@ -31,7 +35,9 @@ make down
 | --- | --- |
 | `cluster/` | k3d cluster config |
 | `deploy/base/` | model server Deployments, Services and PodMonitor |
-| `deploy/gateway/` | GatewayClass, Gateway and routes |
+| `deploy/gateway/` | Gateway, model routes, Envoy Gateway values |
+| `deploy/router/` | endpoint picker and InferencePool values per pool |
+| `deploy/large/` | the second, larger model pool |
 | `deploy/monitoring/` | kube-prometheus-stack values and the Grafana dashboard |
 | `loadgen/` | open-loop load generator (TTFT, latency, tokens per second) |
 | `docs/decisions/` | architecture decision records |

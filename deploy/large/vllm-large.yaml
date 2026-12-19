@@ -1,0 +1,66 @@
+# Large model pool, applied after the small pool has been scale-tested so both fit
+# on one CI runner. Fixed at one replica on CPU; autoscaled on GPU.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm-large
+  labels: {app.kubernetes.io/name: vllm, pool: large}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: vllm, pool: large}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: vllm, pool: large}
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: vllm
+          image: vllm/vllm-openai-cpu:v0.35.0-x86_64
+          args:
+            - --model=Qwen/Qwen3-1.7B
+            - --served-model-name=qwen3-1.7b
+            - --max-model-len=4096
+            - --max-num-seqs=8
+            - --enable-prefix-caching
+            - --port=8000
+          env:
+            - {name: VLLM_CPU_KVCACHE_SPACE, value: "2"}
+            - {name: VLLM_CPU_OMP_THREADS_BIND, value: auto}
+            - {name: HF_HOME, value: /models}
+          ports:
+            - {name: http, containerPort: 8000}
+          resources:
+            requests: {cpu: "1", memory: 3Gi}
+            limits: {memory: 10Gi}
+          securityContext:
+            capabilities: {add: [SYS_NICE]}
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            failureThreshold: 90
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 20
+            failureThreshold: 3
+          volumeMounts:
+            - {name: models, mountPath: /models}
+            - {name: shm, mountPath: /dev/shm}
+      volumes:
+        - name: models
+          hostPath: {path: /var/lib/models, type: DirectoryOrCreate}
+        - name: shm
+          emptyDir: {medium: Memory, sizeLimit: 2Gi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vllm-large
+  labels: {app.kubernetes.io/name: vllm, pool: large}
+spec:
+  selector: {app.kubernetes.io/name: vllm, pool: large}
+  ports:
+    - {name: http, port: 8000, targetPort: http}

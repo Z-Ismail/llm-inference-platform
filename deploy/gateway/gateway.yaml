@@ -15,14 +15,25 @@ spec:
   listeners:
     - {name: http, protocol: HTTP, port: 80}
 ---
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
+# Routes on the "model" field of the OpenAI request body (the AI gateway copies it
+# into x-ai-eg-model). Each model is an InferencePool, whose endpoint picker
+# chooses a replica by queue depth, KV cache use and prefix cache affinity.
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIGatewayRoute
 metadata:
-  name: openai
+  name: models
   namespace: inference
 spec:
-  parentRefs: [{name: inference}]
+  parentRefs:
+    - {name: inference, kind: Gateway, group: gateway.networking.k8s.io}
   rules:
-    - matches: [{path: {type: PathPrefix, value: /v1}}]
-      backendRefs: [{name: vllm-small, port: 8000}]
+    - matches:
+        - headers: [{type: Exact, name: x-ai-eg-model, value: qwen3-0.6b}]
+      backendRefs:
+        - {group: inference.networking.k8s.io, kind: InferencePool, name: small}
+      timeouts: {request: 300s}
+    - matches:
+        - headers: [{type: Exact, name: x-ai-eg-model, value: qwen3-1.7b}]
+      backendRefs:
+        - {group: inference.networking.k8s.io, kind: InferencePool, name: large}
       timeouts: {request: 300s}
