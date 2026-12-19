@@ -28,10 +28,7 @@ kubectl -n monitoring port-forward svc/kps-kube-prometheus-stack-prometheus 9090
 PF=$!; trap 'kill $PF' EXIT; sleep 5
 {
   echo; echo "Successful requests per pool (vLLM counters):"; echo
-  curl -fsS --get http://localhost:9090/api/v1/query \
-    --data-urlencode 'query=sum by (pool, model_name) (vllm:request_success_total{namespace="inference"})' \
-    | python3 -c 'import json,sys
-for r in json.load(sys.stdin)["data"]["result"]:
-    m=r["metric"]; print(f"- pool {m.get(\"pool\")}, model {m.get(\"model_name\")}: {float(r[\"value\"][1]):.0f}")'
+  python3 scripts/prom_query.py http://localhost:9090 \
+    'sum by (pool, model_name) (vllm:request_success_total{namespace="inference"})' pool model_name
 } >> "$OUT/report.md"
 cat "$OUT/report.md"
