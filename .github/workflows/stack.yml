@@ -79,6 +79,9 @@ jobs:
           echo "vLLM metric families:"; grep -oE '^vllm:[a-z_]+' results/ci/vllm-metrics.txt | sort -u || true
           kubectl -n inference get scaledobject,hpa -o wide || true
           free -m || true
+          kubectl top pods -A --sort-by=memory 2>/dev/null | head -25 || true
+          kubectl get events -A 2>/dev/null | grep -iE 'evict|oom|pressure|killing' | tail -30 || true
+          tail -40 results/ci/scale/memory.txt 2>/dev/null || true
           kubectl -n inference get pods -o jsonpath='{range .items[*]}{.metadata.name}{" last state: "}{.status.containerStatuses[0].lastState}{"\n"}{end}' || true
           kubectl -n inference logs deploy/vllm-large --previous --tail=60 || true
           kubectl -n inference logs deploy/vllm-large --tail=60 || true

@@ -22,6 +22,7 @@ LOAD=$!
 max=1
 while kill -0 $LOAD 2>/dev/null; do
   line=$(sample load); echo "$line" >> "$OUT/replicas.csv"
+  { echo "# $(date +%s)"; kubectl top pods -n $NS --no-headers 2>/dev/null; } >> "$OUT/memory.txt" || true
   r=${line##*,}; [ "$r" -gt "$max" ] && max=$r
   sleep 5
 done
