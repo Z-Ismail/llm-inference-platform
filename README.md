@@ -6,8 +6,10 @@ of a million tokens measured on real hardware.
 
 ## Status
 
-Milestone 1 in progress: the stack (k3d, vLLM on CPU, Envoy Gateway,
-Prometheus and Grafana) is defined and tested in CI. No results yet.
+- Done: the stack (k3d, vLLM on CPU, Envoy Gateway, Prometheus and Grafana)
+  is built and tested on a fresh cluster in CI on every push.
+- In progress: KEDA autoscaling on vLLM's queue (milestone 2).
+- No results yet. CI timings are on CPU and only show behaviour.
 
 ## Run it
 
@@ -18,6 +20,7 @@ pip install -e '.[dev]'
 make cluster platform deploy   # k3d cluster, gateway, monitoring, model server
 make smoke                     # model list and one completion through the gateway
 make load                      # 60 s of Poisson arrivals at 0.5 req/s
+make scale-test                # burst of load; KEDA scales the pool out and back in
 make grafana                   # dashboard "vLLM serving" on http://localhost:3000
 make down
 ```

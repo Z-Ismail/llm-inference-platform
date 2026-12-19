@@ -1,9 +1,10 @@
 SHELL := /bin/bash
 ENVOY_GATEWAY_VERSION ?= v1.10.1
 KPS_VERSION ?= 96.9.1
+KEDA_VERSION ?= 2.21.2
 BASE_URL ?= http://localhost:8080
 
-.PHONY: cluster platform deploy smoke load metrics grafana down test dashboard
+.PHONY: cluster platform deploy smoke load scale-test metrics grafana down test dashboard
 
 cluster:            ## k3d cluster with the loadbalancer on :8080
 	k3d cluster create --config cluster/k3d.yaml --wait
@@ -15,6 +16,8 @@ platform:           ## Envoy Gateway and Prometheus/Grafana
 	helm upgrade --install kps prometheus-community/kube-prometheus-stack \
 	  --version $(KPS_VERSION) -n monitoring --create-namespace -f deploy/monitoring/values.yaml --wait --timeout 10m
 	kubectl apply -f deploy/monitoring/dashboard-vllm.yaml
+	helm repo add kedacore https://kedacore.github.io/charts >/dev/null
+	helm upgrade --install keda kedacore/keda --version $(KEDA_VERSION) -n keda --create-namespace --wait
 
 deploy:             ## model servers and routes
 	kubectl apply -k deploy/base
@@ -27,6 +30,9 @@ smoke:
 
 load:
 	python -m loadgen.cli --base-url $(BASE_URL) --rate 0.5 --duration 60
+
+scale-test:         ## burst of load, then checks KEDA scaled out and back in
+	scripts/scale_test.sh $(BASE_URL)
 
 metrics:            ## raw vLLM metrics, for checking dashboard queries
 	kubectl -n inference exec deploy/vllm-small -- python3 -c \

@@ -6,7 +6,6 @@ metadata:
   name: vllm-small
   labels: {app.kubernetes.io/name: vllm, pool: small}
 spec:
-  replicas: 1
   selector:
     matchLabels: {app.kubernetes.io/name: vllm, pool: small}
   template:
@@ -31,7 +30,7 @@ spec:
           ports:
             - {name: http, containerPort: 8000}
           resources:
-            requests: {cpu: "3", memory: 6Gi}
+            requests: {cpu: "1", memory: 3Gi}
             limits: {memory: 10Gi}
           securityContext:
             capabilities: {add: [SYS_NICE]}

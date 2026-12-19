@@ -1,0 +1,30 @@
+# Scale the small pool on requests in the engine (running + waiting) per replica.
+# vLLM batches up to --max-num-seqs; a target of 4 keeps per-token latency low on CPU.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: vllm-small
+spec:
+  scaleTargetRef:
+    name: vllm-small
+  minReplicaCount: 1
+  maxReplicaCount: 2
+  pollingInterval: 5
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 0
+          policies: [{type: Pods, value: 1, periodSeconds: 15}]
+        scaleDown:
+          stabilizationWindowSeconds: 60
+          policies: [{type: Pods, value: 1, periodSeconds: 30}]
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: http://kps-kube-prometheus-stack-prometheus.monitoring.svc:9090
+        query: >-
+          sum(vllm:num_requests_running{namespace="inference",pool="small"})
+          + sum(vllm:num_requests_waiting{namespace="inference",pool="small"})
+        threshold: "4"
+        activationThreshold: "0"
