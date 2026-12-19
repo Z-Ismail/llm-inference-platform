@@ -19,12 +19,12 @@ spec:
           args:
             - --model=Qwen/Qwen3-0.6B
             - --served-model-name=qwen3-0.6b
-            - --max-model-len=4096
+            - --max-model-len=2048
             - --max-num-seqs=16
             - --enable-prefix-caching
             - --port=8000
           env:
-            - {name: VLLM_CPU_KVCACHE_SPACE, value: "2"}
+            - {name: VLLM_CPU_KVCACHE_SPACE, value: "1"}
             - {name: VLLM_CPU_OMP_THREADS_BIND, value: auto}
             - {name: HF_HOME, value: /models}
           ports:

@@ -42,7 +42,7 @@ deploy:             ## small model pool, endpoint pickers and routes
 
 deploy-large:       ## large model pool (after the scale test on CI, so both fit)
 	kubectl apply -k deploy/large
-	kubectl -n inference rollout status deploy/vllm-large --timeout=20m
+	kubectl -n inference rollout status deploy/vllm-large --timeout=12m
 
 smoke:
 	scripts/smoke.sh $(BASE_URL)

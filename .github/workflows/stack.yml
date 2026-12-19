@@ -78,6 +78,10 @@ jobs:
           make metrics > results/ci/vllm-metrics.txt 2>&1 || true
           echo "vLLM metric families:"; grep -oE '^vllm:[a-z_]+' results/ci/vllm-metrics.txt | sort -u || true
           kubectl -n inference get scaledobject,hpa -o wide || true
+          free -m || true
+          kubectl -n inference get pods -o jsonpath='{range .items[*]}{.metadata.name}{" last state: "}{.status.containerStatuses[0].lastState}{"\n"}{end}' || true
+          kubectl -n inference logs deploy/vllm-large --previous --tail=60 || true
+          kubectl -n inference logs deploy/vllm-large --tail=60 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: stack-results, path: results/ci}
