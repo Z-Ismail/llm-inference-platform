@@ -16,11 +16,13 @@ platform:           ## Envoy Gateway + AI gateway, inference CRDs, Prometheus/Gr
 	kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api-inference-extension/releases/download/$(GIE_VERSION)/manifests.yaml
 	helm upgrade --install eg oci://docker.io/envoyproxy/gateway-helm \
 	  --version $(ENVOY_GATEWAY_VERSION) -n envoy-gateway-system --create-namespace \
-	  -f deploy/gateway/eg-values.yaml -f deploy/gateway/eg-values-inferencepool.yaml --wait
+	  -f deploy/gateway/eg-values.yaml -f deploy/gateway/eg-values-inferencepool.yaml
+	# Envoy Gateway only turns ready once its extension server (the AI gateway) answers.
 	helm upgrade --install aieg-crd oci://docker.io/envoyproxy/ai-gateway-crds-helm \
 	  --version $(AIGW_VERSION) -n envoy-ai-gateway-system --create-namespace
 	helm upgrade --install aieg oci://docker.io/envoyproxy/ai-gateway-helm \
-	  --version $(AIGW_VERSION) -n envoy-ai-gateway-system --wait
+	  --version $(AIGW_VERSION) -n envoy-ai-gateway-system --wait --timeout 10m
+	kubectl -n envoy-gateway-system wait deploy/envoy-gateway --for=condition=Available --timeout=5m
 	helm repo add prometheus-community https://prometheus-community.github.io/helm-charts >/dev/null
 	helm upgrade --install kps prometheus-community/kube-prometheus-stack \
 	  --version $(KPS_VERSION) -n monitoring --create-namespace -f deploy/monitoring/values.yaml --wait --timeout 10m
