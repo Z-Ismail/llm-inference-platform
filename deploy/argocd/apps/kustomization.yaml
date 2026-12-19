@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ai-gateway-crds.yaml
+  - ai-gateway.yaml
+  - dashboards.yaml
+  - envoy-gateway.yaml
+  - gateway.yaml
+  - inference-crds.yaml
+  - keda.yaml
+  - model-servers.yaml
+  - monitoring.yaml
+  - router-large.yaml
+  - router-small.yaml

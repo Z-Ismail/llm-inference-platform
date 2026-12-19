@@ -1,0 +1,15 @@
+#cloud-config
+# Single-node k3s on an Oracle Cloud Always Free Arm VM (VM.Standard.A1.Flex,
+# 2 OCPU, 12 GB, Ubuntu 24.04), then Argo CD, which syncs everything else
+# from this repository. Nothing is exposed beyond SSH: reach the API server,
+# Grafana and the gateway through an SSH tunnel.
+package_update: true
+packages: [curl, jq]
+runcmd:
+  - curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL=v1.35 sh -s - --disable=traefik --write-kubeconfig-mode=0644
+  - until kubectl get nodes >/dev/null 2>&1; do sleep 5; done
+  - kubectl create namespace argocd
+  - kubectl apply -n argocd --server-side -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/install.yaml
+  - kubectl -n argocd rollout status deploy/argocd-repo-server --timeout=10m
+  - kubectl apply -f https://raw.githubusercontent.com/Z-Ismail/llm-inference-platform/main/deploy/argocd/oci-repos.yaml
+  - kubectl apply -f https://raw.githubusercontent.com/Z-Ismail/llm-inference-platform/main/deploy/argocd/root.yaml

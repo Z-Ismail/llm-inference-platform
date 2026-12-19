@@ -1,0 +1,10 @@
+# GitOps check on an x86 CI runner: same apps, x86 model server image.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [../../apps]
+patches:
+  - target: {kind: Application, name: model-servers}
+    patch: |-
+      - op: replace
+        path: /spec/source/path
+        value: deploy/base

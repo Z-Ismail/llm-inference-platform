@@ -10,8 +10,10 @@ of a million tokens measured on real hardware.
   is built and tested on a fresh cluster in CI on every push.
 - Built, in CI: KEDA scales the small pool out under a burst and back in
   afterwards, on vLLM's running and waiting requests.
-- In progress: routing by model name (Envoy AI Gateway) to per-model pools,
+- Built, in CI: routing by model name (Envoy AI Gateway) to per-model pools,
   each with an endpoint picker that is queue-, KV-cache- and prefix-aware.
+- In progress: an always-on cluster on Oracle Cloud Always Free, run by
+  Argo CD from `deploy/argocd` ([setup](docs/always-on-cluster.md)).
 - No results yet. CI timings are on CPU and only show behaviour.
 
 ## Run it
@@ -40,6 +42,9 @@ make down
 | `deploy/large/` | the second, larger model pool |
 | `deploy/monitoring/` | kube-prometheus-stack values and the Grafana dashboard |
 | `loadgen/` | open-loop load generator (TTFT, latency, tokens per second) |
+| `deploy/argocd/` | Argo CD app of apps for the always-on cluster |
+| `deploy/overlays/arm/` | Arm image and sizing for the always-on cluster |
+| `infra/oracle/` | cloud-init for the Oracle Cloud VM |
 | `docs/decisions/` | architecture decision records |
 
 ## Plan

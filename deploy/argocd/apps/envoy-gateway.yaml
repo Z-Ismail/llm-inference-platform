@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: envoy-gateway
+  namespace: argocd
+  annotations: {argocd.argoproj.io/sync-wave: "-2"}
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  project: default
+  destination: {server: https://kubernetes.default.svc, namespace: envoy-gateway-system}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=true, ServerSideApply=true, SkipDryRunOnMissingResource=true]
+    retry: {limit: 20, backoff: {duration: 15s, factor: 2, maxDuration: 3m}}
+  sources:
+    - repoURL: docker.io/envoyproxy
+      chart: gateway-helm
+      targetRevision: v1.10.1
+      helm:
+        valueFiles: [$values/deploy/gateway/eg-values.yaml, $values/deploy/gateway/eg-values-inferencepool.yaml]
+    - {repoURL: https://github.com/Z-Ismail/llm-inference-platform, targetRevision: main, ref: values}

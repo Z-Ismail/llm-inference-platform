@@ -1,0 +1,13 @@
+# App of apps for the always-on cluster: deploy/argocd/clusters/oracle, synced in wave order
+# (CRDs, then controllers, then model servers and routes).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source: {repoURL: https://github.com/Z-Ismail/llm-inference-platform, targetRevision: main, path: deploy/argocd/clusters/oracle}
+  destination: {server: https://kubernetes.default.svc, namespace: argocd}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}

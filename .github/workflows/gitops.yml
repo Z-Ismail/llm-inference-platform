@@ -1,0 +1,51 @@
+name: GitOps
+
+# Bootstraps Argo CD on a fresh k3d cluster and checks every Application in
+# deploy/argocd syncs and turns healthy, as it would on the always-on cluster.
+on:
+  push:
+    branches: [main]
+    paths: [deploy/**, .github/workflows/gitops.yml]
+  workflow_dispatch:
+
+jobs:
+  argocd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install k3d
+        run: curl -fsSL https://raw.githubusercontent.com/k3d-io/k3d/main/install.sh | TAG=v5.9.0 bash
+      - run: docker pull vllm/vllm-openai-cpu:v0.35.0-x86_64
+      - run: make cluster && k3d image import vllm/vllm-openai-cpu:v0.35.0-x86_64 -c inference
+      - name: Install Argo CD
+        run: |
+          kubectl create namespace argocd
+          kubectl apply -n argocd --server-side -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/install.yaml
+          kubectl -n argocd rollout status deploy/argocd-repo-server --timeout=10m
+          kubectl apply -f deploy/argocd/oci-repos.yaml
+      - name: Sync from this commit
+        run: |
+          sed -e "s#targetRevision: main#targetRevision: ${GITHUB_SHA}#" \
+              -e "s#clusters/oracle#clusters/ci#" deploy/argocd/root.yaml | kubectl apply -f -
+          for i in $(seq 1 60); do
+            n=$(kubectl -n argocd get applications --no-headers 2>/dev/null | wc -l); [ "$n" -ge 11 ] && break; sleep 5
+          done
+          kubectl -n argocd get applications
+      - name: Wait for healthy
+        run: |
+          for i in $(seq 1 120); do
+            bad=$(kubectl -n argocd get applications -o json | jq -r '.items[] | select(.status.sync.status!="Synced" or .status.health.status!="Healthy") | .metadata.name')
+            [ -z "$bad" ] && { echo "all applications Synced and Healthy"; break; }
+            [ $((i % 6)) -eq 0 ] && echo "waiting on: $(echo $bad | tr '\n' ' ')"
+            sleep 10
+          done
+          kubectl -n argocd get applications
+          [ -z "$bad" ]
+      - name: Smoke through the gateway
+        run: scripts/smoke.sh http://localhost:8080
+      - name: Diagnostics
+        if: always()
+        run: |
+          kubectl -n argocd get applications -o json | jq -r '.items[] | "\(.metadata.name): \(.status.sync.status)/\(.status.health.status) \(.status.conditions // [] | map(.message) | join("; "))"' || true
+          kubectl get pods -A || true

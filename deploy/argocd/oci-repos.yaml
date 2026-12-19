@@ -1,0 +1,16 @@
+# Helm charts published as OCI artifacts need a repository entry with enableOCI.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: oci-envoyproxy
+  namespace: argocd
+  labels: {argocd.argoproj.io/secret-type: repository}
+stringData: {type: helm, name: envoyproxy, url: docker.io/envoyproxy, enableOCI: "true"}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: oci-llm-d
+  namespace: argocd
+  labels: {argocd.argoproj.io/secret-type: repository}
+stringData: {type: helm, name: llm-d, url: ghcr.io/llm-d/charts, enableOCI: "true"}

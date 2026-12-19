@@ -1,0 +1,15 @@
+# Always-on cluster: one Arm VM (2 OCPU, 12 GB). Arm build of the image and a
+# fixed single replica, since a second one would not fit in memory.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - name: vllm/vllm-openai-cpu
+    newTag: v0.35.0-arm64
+patches:
+  - target: {kind: ScaledObject, name: vllm-small}
+    patch: |-
+      - op: replace
+        path: /spec/maxReplicaCount
+        value: 1
