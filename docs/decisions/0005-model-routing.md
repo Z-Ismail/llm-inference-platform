@@ -33,5 +33,7 @@ whether it already holds the prompt's prefix in cache.
 - Adding a model is a Deployment, a Helm release and one route rule.
 - The endpoint picker's prefix-cache benefit only shows with several replicas
   and repeated long prefixes; it is measured on the GPU node, where it matters.
-- On the CI runner both pools share 4 cores, so the large pool is deployed only
-  after the autoscaling test.
+- On the CI runner (4 cores, 16 GB) a second real model ran the node out of
+  memory, so in CI the large pool serves a stand-in, Qwen2.5 0.5B, and is
+  deployed only after the autoscaling test. The real large model runs on the GPU
+  node.

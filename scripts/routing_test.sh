@@ -6,11 +6,10 @@ BASE_URL="${1:-http://localhost:8080}"
 OUT="${OUT:-results/ci/routing}"
 mkdir -p "$OUT"
 
-for model in qwen3-0.6b qwen3-1.7b; do
+for model in qwen3-0.6b qwen2.5-0.5b; do
   got=$(curl -fsS "$BASE_URL/v1/chat/completions" -H 'content-type: application/json' -d "{
     \"model\": \"$model\", \"max_tokens\": 16, \"temperature\": 0,
-    \"chat_template_kwargs\": {\"enable_thinking\": false},
-    \"messages\": [{\"role\": \"user\", \"content\": \"Say hello.\"}]}" \
+        \"messages\": [{\"role\": \"user\", \"content\": \"Say hello.\"}]}" \
     | python3 -c 'import json,sys; print(json.load(sys.stdin)["model"])')
   echo "asked for $model, served by $got"
   [ "$got" = "$model" ] || { echo "FAIL: wrong pool"; exit 1; }
@@ -19,8 +18,8 @@ done
 python -m loadgen.cli --base-url "$BASE_URL" --model qwen3-0.6b --rate 0.5 --duration 90 \
   --title "Mixed load: qwen3-0.6b at 0.5 req/s" --out "$OUT/small.json" --markdown "$OUT/report.md" &
 A=$!
-python -m loadgen.cli --base-url "$BASE_URL" --model qwen3-1.7b --rate 0.25 --duration 90 \
-  --title "Mixed load: qwen3-1.7b at 0.25 req/s" --out "$OUT/large.json" --markdown "$OUT/report.md" &
+python -m loadgen.cli --base-url "$BASE_URL" --model qwen2.5-0.5b --rate 0.25 --duration 90 \
+  --title "Mixed load: qwen2.5-0.5b at 0.25 req/s" --out "$OUT/large.json" --markdown "$OUT/report.md" &
 B=$!
 wait $A; wait $B
 

@@ -33,7 +33,7 @@ spec:
         - {group: inference.networking.k8s.io, kind: InferencePool, name: small}
       timeouts: {request: 300s}
     - matches:
-        - headers: [{type: Exact, name: x-ai-eg-model, value: qwen3-1.7b}]
+        - headers: [{type: Exact, name: x-ai-eg-model, value: qwen2.5-0.5b}]
       backendRefs:
         - {group: inference.networking.k8s.io, kind: InferencePool, name: large}
       timeouts: {request: 300s}
