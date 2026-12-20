@@ -32,8 +32,8 @@ spec:
           ports:
             - {name: http, containerPort: 8000}
           resources:
-            requests: {cpu: 500m, memory: 2Gi}
-            limits: {memory: 10Gi}
+            requests: {cpu: 500m, memory: 5Gi}
+            limits: {memory: 7Gi}
           securityContext:
             capabilities: {add: [SYS_NICE]}
           startupProbe:

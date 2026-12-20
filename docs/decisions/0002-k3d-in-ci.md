@@ -21,3 +21,12 @@ vLLM. Load results go to the job summary and an artifact.
   and the model.
 - Runner hardware varies between runs, so CI timings are indicative only.
 - The same `make` targets work on any machine with Docker, k3d, Helm and kubectl.
+
+## Sizing note (2026-12-20)
+
+Measured with `kubectl top` during the burst test: each CPU replica of the small
+pool uses about 6.4 GB (weights, a 2 GB KV cache and the runtime). Two replicas
+fill most of the runner's 16 GB, and in early runs the node came under memory
+pressure: control-plane liveness probes failed and streams were cut. Requests
+are now 6 GiB with an 8 GiB limit, so the scheduler sees the real cost and an
+overrun kills one pod rather than destabilising the node.
