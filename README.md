@@ -6,15 +6,15 @@ of a million tokens measured on real hardware.
 
 ## Status
 
-- Done: the stack (k3d, vLLM on CPU, Envoy Gateway, Prometheus and Grafana)
-  is built and tested on a fresh cluster in CI on every push.
-- Built, in CI: KEDA scales the small pool out under a burst and back in
-  afterwards, on vLLM's running and waiting requests.
-- Built, in CI: routing by model name (Envoy AI Gateway) to per-model pools,
-  each with an endpoint picker that is queue-, KV-cache- and prefix-aware.
-- In progress: an always-on cluster on Oracle Cloud Always Free, run by
-  Argo CD from `deploy/argocd` ([setup](docs/always-on-cluster.md)).
-- No results yet. CI timings are on CPU and only show behaviour.
+- Built, tested in CI on every push: vLLM on CPU behind Envoy Gateway and the
+  Envoy AI Gateway, Prometheus and Grafana; KEDA scaling the small pool out
+  under a burst and back in afterwards; routing by model name to per-model
+  pools, each with a queue-, KV-cache- and prefix-aware endpoint picker.
+- Built, tested in CI: the Argo CD app of apps for an always-on cluster. The
+  Oracle Cloud VM itself is not up yet.
+- Not started: GPU runs and cost per token.
+- No results yet. CI timings are on a shared 4-core runner and only show
+  behaviour.
 
 ## Run it
 
